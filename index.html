@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample ID Tool</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sample ID">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#1a1a2e;min-height:100vh}
+
+/* ── HEADER ── */
+.app-header{background:#1a1a2e;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.app-header h1{color:#fff;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.app-header .sub{color:#aaa;font-size:11px;margin-top:2px}
+.ver{background:#FFD700;color:#1a1a2e;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}
+
+/* ── TAB BAR ── */
+.tab-bar{background:#1a1a2e;display:flex;padding:0 24px;gap:4px}
+.tab-bar button{padding:9px 18px;border:none;background:transparent;color:#aaa;font-size:13px;font-weight:600;border-radius:8px 8px 0 0;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.tab-bar button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.tab-bar button.active{background:#f0f2f5;color:#1a1a2e}
+
+/* ── PANELS ── */
+.panel{display:none;padding:20px;max-width:960px;margin:0 auto}
+.panel.active{display:block}
+
+/* ── CARD ── */
+.card{background:#fff;border-radius:12px;padding:20px 24px;box-shadow:0 2px 8px rgba(0,0,0,.07);margin-bottom:14px}
+.card-title{font-size:13px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;color:#1a1a2e}
+
+/* ── SERIES PILLS ── */
+.series-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.series-label{font-size:12px;font-weight:700;color:#555}
+.s-btn{padding:7px 16px;border-radius:8px;border:1.5px solid #ddd;background:#fff;color:#666;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s}
+.s-btn:hover{border-color:#2d5ea8;color:#2d5ea8}
+.s-btn.on{background:#1a1a2e;color:#fff;border-color:#1a1a2e}
+
+/* ── FORM GRID ── */
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg1{display:grid;grid-template-columns:1fr;gap:14px}
+.fgroup{display:flex;flex-direction:column;gap:4px}
+.fgroup label{font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.4px}
+.fgroup input,.fgroup select{padding:9px 12px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;font-family:inherit;color:#1a1a2e;background:#fff;transition:border-color .2s}
+.fgroup input:focus,.fgroup select:focus{outline:none;border-color:#2d5ea8;box-shadow:0 0 0 3px rgba(45,94,168,.1)}
+.hint{font-size:10px;color:#aaa;margin-top:2px}
+.sum-row{font-size:12px;color:#888;margin-top:6px}
+
+/* ── CATALYST TABLE ── */
+.cat-head{display:grid;grid-template-columns:110px 1fr 130px 36px;gap:8px;margin-bottom:6px}
+.cat-head span{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase}
+.cat-row{display:grid;grid-template-columns:110px 1fr 130px 36px;gap:8px;margin-bottom:8px;align-items:center}
+.cat-lbl{font-size:12px;font-weight:600;color:#555}
+.cat-add{background:none;border:1.5px dashed #bbb;border-radius:8px;padding:8px;font-size:12px;color:#888;cursor:pointer;width:100%;transition:all .2s;margin-top:2px}
+.cat-add:hover{border-color:#2d5ea8;color:#2d5ea8;background:#eef4ff}
+.rm-btn{background:#fff0f0;border:1.5px solid #fcc;border-radius:6px;padding:7px;color:#c33;cursor:pointer;font-size:12px;line-height:1;transition:all .2s}
+.rm-btn:hover{background:#fdd}
+
+/* ── RESULT BOX ── */
+.result-box{background:#1a1a2e;border-radius:12px;padding:20px 24px;margin-top:14px}
+.result-split{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start}
+.result-col{}
+.rl{font-size:10px;color:#aaa;font-weight:700;letter-spacing:.8px;margin-bottom:6px;text-transform:uppercase}
+.rid{font-family:'Courier New',monospace;font-size:34px;font-weight:700;color:#FFD700;letter-spacing:4px;line-height:1}
+.rname{font-family:'Courier New',monospace;font-size:16px;color:#7ecfff;line-height:1.3;word-break:break-all}
+.rdiv{border:none;border-top:1px solid #2d2d4e;margin:14px 0}
+.rtags{display:flex;flex-wrap:wrap;gap:6px}
+.rtag{background:rgba(255,255,255,.08);border-radius:6px;padding:4px 10px;font-size:11px;color:#ddd}
+.rtag strong{color:#FFD700}
+
+/* ── SAVE BUTTON ── */
+.save-btn{width:100%;margin-top:14px;padding:13px;background:#2d5ea8;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s}
+.save-btn:hover:not(:disabled){background:#1e4a8a}
+.save-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── DECODE ── */
+.dec-row{display:flex;gap:10px;margin-bottom:14px;align-items:flex-end}
+.dec-row .fgroup{flex:1}
+.dec-btn{padding:9px 20px;background:#1E7A4A;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;height:38px}
+.dec-btn:hover{background:#155a38}
+.dec-out{display:none;border-radius:10px;padding:16px 18px}
+.dec-out.ok{background:#eefaf3;border:2px solid #3aaa6e}
+.dec-out.warn{background:#fffbe6;border:2px solid #d4a017}
+.dec-out.err{background:#fff5f5;border:2px solid #e05252}
+.drow{display:grid;grid-template-columns:160px 1fr;gap:6px 12px;margin-bottom:6px;align-items:center}
+.dk{font-size:11px;font-weight:700;color:#666}
+.dv{font-size:13px;font-weight:700;background:#fff;padding:5px 10px;border-radius:6px;border:1.5px solid #e0e0e0;font-family:'Courier New',monospace}
+
+/* ── LIBRARY ── */
+.lib-top{display:flex;gap:10px;margin-bottom:12px;align-items:center}
+.lib-top input{flex:1;padding:9px 14px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;font-family:inherit}
+.lib-top input:focus{outline:none;border-color:#2d5ea8}
+.lib-wrap{max-height:460px;overflow-y:auto;border-radius:8px;border:1px solid #eee}
+table.lib{width:100%;border-collapse:collapse;font-size:12px}
+table.lib th{background:#1a1a2e;color:#fff;padding:10px 12px;text-align:left;font-size:11px;position:sticky;top:0;z-index:1}
+table.lib td{padding:8px 12px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+table.lib tr:hover td{background:#f5f8ff}
+table.lib tr:nth-child(even) td{background:#fafafa}
+table.lib tr:nth-child(even):hover td{background:#f5f8ff}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700}
+.b-sp{background:#fff3cd;color:#856404}
+.b-vial{background:#ffe0cc;color:#8a3a00}
+.b-other{background:#e8e8e8;color:#444}
+.copy-btn{background:#f0f4ff;border:1.5px solid #c0d0f0;border-radius:5px;padding:3px 9px;font-size:11px;color:#2d5ea8;cursor:pointer;font-weight:600;transition:all .15s}
+.copy-btn:hover{background:#2d5ea8;color:#fff}
+.copy-btn.ok{background:#1E7A4A;color:#fff;border-color:#1E7A4A}
+.date-ok{color:#1E7A4A;font-weight:700}
+.date-no{color:#bbb}
+
+/* ── EXCEL TAB ── */
+.drop-zone{border:2px dashed #bbb;border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:all .2s}
+.drop-zone:hover,.drop-zone.drag{border-color:#2d5ea8;background:#eef4ff}
+.drop-zone .dz-icon{font-size:34px;margin-bottom:8px}
+.drop-zone p{font-size:13px;color:#888}
+.imp-status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;display:none}
+.imp-status.ok{background:#eefaf3;border:1.5px solid #3aaa6e;color:#1E7A4A}
+.imp-status.err{background:#fff5f5;border:1.5px solid #e05252;color:#c0392b}
+.col-map{background:#f8f9fa;border-radius:8px;padding:14px;margin-top:12px;font-size:12px;color:#555}
+.col-map-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.col-map-row code{background:#1a1a2e;color:#FFD700;padding:2px 7px;border-radius:4px;font-size:11px;font-family:monospace}
+.xl-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn-green{padding:10px 20px;background:#1E7A4A;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s}
+.btn-green:hover{background:#155a38}
+.btn-out{padding:10px 20px;background:#fff;border:1.5px solid #ddd;color:#444;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-out:hover{border-color:#2d5ea8;color:#2d5ea8}
+.btn-red{padding:8px 14px;background:#fff0f0;border:1.5px solid #fcc;color:#c33;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+
+.ref-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.ref-table th{background:#f0f2f5;padding:8px 12px;text-align:left;font-size:11px;font-weight:700;color:#555}
+.ref-table td{padding:8px 12px;border-bottom:1px solid #f0f0f0}
+.ref-note{margin-top:10px;font-size:12px;color:#666;line-height:1.7}
+
+@media(max-width:640px){
+  .fg3{grid-template-columns:1fr 1fr}
+  .fg2{grid-template-columns:1fr}
+  .cat-head,.cat-row{grid-template-columns:90px 1fr 100px 32px}
+  .result-split{grid-template-columns:1fr}
+  .rid{font-size:24px;letter-spacing:2px}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <div>
+    <h1>🧪 Sample ID Tool</h1>
+    <div class="sub">สร้างชื่อ · ถอดรหัส · คลัง · Excel</div>
+  </div>
+  <span class="ver">v3.0</span>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="active" onclick="goTab('create',this)">✏️ สร้างชื่อ</button>
+  <button onclick="goTab('decode',this)">🔍 ถอดรหัส</button>
+  <button onclick="goTab('library',this)">📋 คลัง Batch</button>
+  <button onclick="goTab('excel',this)">📊 Excel</button>
+</div>
+
+<!-- ══════════════════ TAB: CREATE ══════════════════ -->
+<div id="tab-create" class="panel active">
+
+  <!-- Series -->
+  <div class="card">
+    <div class="card-title">Series</div>
+    <div class="series-row">
+      <button id="sb-SP"    class="s-btn on"  onclick="pickSeries('SP')">⚗️ SP</button>
+      <button id="sb-VIAL"  class="s-btn"     onclick="pickSeries('VIAL')">🧪 V-Vial (MMC)</button>
+      <button id="sb-OTHER" class="s-btn"     onclick="pickSeries('OTHER')">📦 อื่นๆ</button>
+    </div>
+  </div>
+
+  <!-- SP FORM -->
+  <div id="form-SP">
+    <div class="card">
+      <div class="card-title">ข้อมูลพื้นฐาน</div>
+      <div class="fg3">
+        <div class="fgroup">
+          <label>ชื่อสารที่ทดสอบ</label>
+          <select id="sp-proj" onchange="genSP()">
+            <option value="SP">SP</option>
+          </select>
+        </div>
+        <div class="fgroup">
+          <label>ปี (2 หลัก)</label>
+          <input id="sp-year" value="26" maxlength="2" oninput="genSP()">
+          <span class="hint">26 = ปี 2026</span>
+        </div>
+        <div class="fgroup">
+          <label>ครั้งที่สังเคราะห์</label>
+          <input id="sp-synth" type="number" value="1" min="1" oninput="genSP()">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Catalyst &amp; สัดส่วน</div>
+      <div class="cat-head">
+        <span>ลำดับ</span><span>รหัส Catalyst</span><span>% (ตัวสุดท้ายเติมเต็ม 100%)</span><span></span>
+      </div>
+      <div id="cat-list"></div>
+      <button class="cat-add" onclick="addCat()">+ เพิ่ม Catalyst</button>
+      <div class="sum-row" id="cat-sum"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">กระบวนการ</div>
+      <div class="fg2">
+        <div class="fgroup">
+          <label>กระบวนการ</label>
+          <select id="sp-proc" onchange="genSP()">
+            <option value="Co">Co-polymer</option>
+            <option value="Homo">Homo-polymer</option>
+          </select>
+          <span class="hint" id="sp-proc-hint"></span>
+        </div>
+        <div class="fgroup">
+          <label>Batch #</label>
+          <input id="sp-batch" type="number" value="1" min="1" oninput="genSP()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- V-VIAL FORM -->
+  <div id="form-VIAL" style="display:none">
+    <div class="card">
+      <div class="card-title">ข้อมูลพื้นฐาน</div>
+      <div class="fg3">
+        <div class="fgroup">
+          <label>ลำดับขวด (Vial #)</label>
+          <input id="vl-vial" type="number" value="1" min="1" max="99" oninput="genVial()">
+        </div>
+        <div class="fgroup">
+          <label>ประเภทสาร</label>
+          <select id="vl-type" onchange="genVial()">
+            <option value="MMC">MMC — Mix Metallocene Catalyst</option>
+          </select>
+        </div>
+        <div class="fgroup"><!-- spacer --></div>
+      </div>
+    </div>
+
+    <!-- SP Batch ที่เกี่ยวข้อง -->
+    <div class="card" style="border:1.5px solid #2d5ea8">
+      <div class="card-title" style="color:#2d5ea8">🔗 SP Batch ที่เกี่ยวข้อง</div>
+      <div class="fgroup" style="margin-bottom:10px">
+        <label>SP Batch Name (เพื่อดึง Catalyst component)</label>
+        <input id="vl-sp-batch" placeholder="เช่น SP26-A-01-H1"
+          oninput="genVial()"
+          style="font-family:'Courier New',monospace;font-size:14px;font-weight:700">
+        <span class="hint" id="vl-sp-hint">กรอกแล้วจะแสดง catalyst ที่จะเติมใน Google Sheets</span>
+      </div>
+      <div id="vl-sp-preview" style="display:none;background:#eef4ff;border-radius:8px;padding:10px 14px;font-size:12px;color:#2d5ea8"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ประเภทการผสม Catalyst</div>
+      <div class="fg2">
+        <div class="fgroup">
+          <label>ประเภทการผสม</label>
+          <select id="vl-mix" onchange="genVial()">
+            <option value="1">1 — Single catalyst</option>
+            <option value="2" selected>2 — Physical mixed catalyst</option>
+            <option value="3">3 — Chemical mixed catalyst</option>
+          </select>
+        </div>
+        <div class="fgroup">
+          <label>Batch # (ลำดับรันสาร)</label>
+          <input id="vl-batch" type="number" value="2" min="1" max="9" oninput="genVial()">
+          <span class="hint">เลขเดียว 1–9</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">วันที่ตรวจวัด</div>
+      <div class="fg3">
+        <div class="fgroup">
+          <label>ปี (2 หลัก)</label>
+          <input id="vl-year" value="26" maxlength="2" oninput="genVial()">
+          <span class="hint">26 = ปี 2026</span>
+        </div>
+        <div class="fgroup">
+          <label>เดือน</label>
+          <select id="vl-month" onchange="genVial()">
+            <option value="1">1 — มกราคม</option>
+            <option value="2" selected>2 — กุมภาพันธ์</option>
+            <option value="3">3 — มีนาคม</option>
+            <option value="4">4 — เมษายน</option>
+            <option value="5">5 — พฤษภาคม</option>
+            <option value="6">6 — มิถุนายน</option>
+            <option value="7">7 — กรกฎาคม</option>
+            <option value="8">8 — สิงหาคม</option>
+            <option value="9">9 — กันยายน</option>
+            <option value="J">J — ตุลาคม (10)</option>
+            <option value="M">M — พฤศจิกายน (11)</option>
+            <option value="K">K — ธันวาคม (12)</option>
+          </select>
+          <span class="hint">10=J · 11=M · 12=K</span>
+        </div>
+        <div class="fgroup">
+          <label>วันที่ (1–31)</label>
+          <input id="vl-day" type="number" value="13" min="1" max="31" oninput="genVial()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTHER FORM -->
+  <div id="form-OTHER" style="display:none">
+    <div class="card">
+      <div class="card-title">📦 กรอกชื่ออิสระ</div>
+      <div class="fgroup">
+        <label>Batch Name (ชื่อเต็ม)</label>
+        <input id="ot-name" placeholder="กรอกชื่อสารได้เลย"
+          oninput="genOther()"
+          style="font-family:'Courier New',monospace;font-size:15px;font-weight:700">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">วันที่</div>
+    <div class="fg2">
+      <div class="fgroup">
+        <label>วันที่สร้างชื่อ / ติดขวด</label>
+        <input id="g-dc" type="date" oninput="refreshResult()">
+        <span class="hint">กรอกก่อนนำไปทดลองได้</span>
+      </div>
+      <div class="fgroup">
+        <label>วันที่ลงข้อมูลในระบบ</label>
+        <input id="g-de" type="date" oninput="refreshResult()">
+        <span class="hint">ปล่อยว่างไว้ก่อน แล้วค่อยกรอกเมื่อได้ผล</span>
+      </div>
+    </div>
+    <div class="fgroup" style="margin-top:12px">
+      <label>หมายเหตุ</label>
+      <input id="g-note" placeholder="เช่น repeat run, ปรับ temp">
+    </div>
+  </div>
+
+  <!-- RESULT BOX -->
+  <div id="result-box" class="result-box" style="display:none">
+    <div class="result-split">
+      <div class="result-col">
+        <div class="rl">RUNNING ID</div>
+        <div class="rid" id="r-id">—</div>
+      </div>
+      <div class="result-col">
+        <div class="rl">BATCH NAME</div>
+        <div class="rname" id="r-name">—</div>
+      </div>
+    </div>
+    <hr class="rdiv">
+    <div class="rtags" id="r-tags"></div>
+  </div>
+
+  <button class="save-btn" id="save-btn" onclick="saveEntry()" disabled>✅ บันทึกเข้าคลัง Batch</button>
+</div>
+
+<!-- ══════════════════ TAB: DECODE ══════════════════ -->
+<div id="tab-decode" class="panel">
+  <div class="card">
+    <div class="card-title">ถอดรหัส Running ID หรือ Batch Name</div>
+    <div class="dec-row">
+      <div class="fgroup">
+        <label>กรอก ID หรือชื่อเต็ม</label>
+        <input id="dec-in"
+          placeholder="เช่น S260001 · SP26-50CE-01-C13 · V1MMC-22-26213"
+          oninput="decode()"
+          style="font-family:'Courier New',monospace;font-size:14px">
+      </div>
+      <button class="dec-btn" onclick="decode()">ถอดรหัส</button>
+    </div>
+    <div id="dec-out" class="dec-out"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ตารางอ้างอิง</div>
+    <table class="ref-table">
+      <tr><th>Series</th><th>รูปแบบ</th><th>ตัวอย่าง</th><th>อ่านได้ว่า</th></tr>
+      <tr>
+        <td><span class="badge b-sp">SP</span></td>
+        <td style="font-family:monospace;font-size:11px">SP[ปี]-[Cat%]-[ครั้ง]-[C/H][Batch]</td>
+        <td style="font-family:monospace;font-size:11px">SP26-50CE-01-C13</td>
+        <td style="font-size:12px">C=50%, E=50%, Co, Batch 13, ครั้งที่ 1</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-vial">V-Vial</span></td>
+        <td style="font-family:monospace;font-size:11px">V[Vial][Type]-[Mix][Batch]-[ปี][เดือน][วัน]</td>
+        <td style="font-family:monospace;font-size:11px">V1MMC-22-26213</td>
+        <td style="font-size:12px">Vial#1, Physical mix, Batch 2, วัด 13 ก.พ. 2026</td>
+      </tr>
+    </table>
+    <div class="ref-note">
+      <strong>SP — Catalyst:</strong> อักษร=ชนิด · เลข=% · ตัวสุดท้าย=เติมเต็ม 100% · C=Co-polymer · H=Homo-polymer<br>
+      <strong>V-Vial — Mix:</strong> 1=Single · 2=Physical mixed · 3=Chemical mixed<br>
+      <strong>เดือน:</strong> 1–9 ตามปกติ · J=ต.ค.(10) · M=พ.ย.(11) · K=ธ.ค.(12)
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB: LIBRARY ══════════════════ -->
+<div id="tab-library" class="panel">
+  <div class="card">
+    <div class="card-title">คลัง Batch
+      <span id="lib-count" style="font-size:11px;color:#aaa;font-weight:400;margin-left:6px"></span>
+    </div>
+    <div class="lib-top">
+      <input id="lib-q" placeholder="🔍 ค้นหา Running ID, Batch Name, Series..."
+        oninput="renderLib()">
+      <button class="btn-red" onclick="clearLib()">ล้างทั้งหมด</button>
+    </div>
+    <div class="lib-wrap">
+      <table class="lib">
+        <thead>
+          <tr>
+            <th>Running ID</th>
+            <th>Batch Name</th>
+            <th>Series</th>
+            <th>Breakdown</th>
+            <th>📅 สร้างชื่อ</th>
+            <th>📥 ลงระบบ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="lib-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB: EXCEL ══════════════════ -->
+<div id="tab-excel" class="panel">
+
+  <!-- GOOGLE SHEETS SYNC -->
+  <div class="card" style="border:2px solid #34a853">
+    <div class="card-title" style="color:#1a7a34">🟢 Sync to Google Sheets (Real-time)</div>
+
+    <!-- Step 1: Web App URL -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:6px">
+        STEP 1 — วาง Google Apps Script Web App URL
+      </div>
+      <div style="display:flex;gap:8px">
+        <input id="gs-url" placeholder="https://script.google.com/macros/s/AKfy.../exec"
+          style="flex:1;padding:9px 12px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:12px;font-family:monospace">
+        <button class="btn-green" onclick="saveGsUrl()">บันทึก URL</button>
+      </div>
+      <div style="font-size:11px;color:#aaa;margin-top:4px">URL จะถูกบันทึกไว้ในเครื่องนี้ ไม่ต้องกรอกใหม่ทุกครั้ง</div>
+    </div>
+
+    <!-- Step 2: Sync -->
+    <div style="margin-bottom:12px">
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:6px">
+        STEP 2 — เลือก Batch แล้วกด Sync
+      </div>
+      <div id="gs-batch-list" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-bottom:10px">
+        <div style="font-size:13px;color:#aaa;padding:12px;text-align:center">
+          บันทึก URL ก่อน แล้วจะแสดงรายการ Batch ที่นี่
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn-green" onclick="syncToSheets()" id="sync-btn">🔄 Sync to Google Sheets</button>
+        <button class="btn-out"   onclick="selectAllGs()">เลือกทั้งหมด</button>
+        <button class="btn-out"   onclick="clearGs()">ล้างการเลือก</button>
+        <span id="gs-sel-count" style="font-size:12px;color:#888"></span>
+      </div>
+    </div>
+    <div class="imp-status" id="gs-status"></div>
+
+    <!-- Setup guide -->
+    <details style="margin-top:14px">
+      <summary style="font-size:12px;font-weight:700;color:#1a7a34;cursor:pointer;user-select:none">
+        📖 วิธี Setup Google Apps Script (คลิกเพื่อดู)
+      </summary>
+      <div style="margin-top:10px;background:#f0faf3;border-radius:8px;padding:14px;font-size:12px;line-height:1.8;color:#333">
+        <strong>ทำครั้งเดียวตลอดไป:</strong><br>
+        1. เปิด Google Sheets ที่ต้องการ → เมนู <strong>Extensions → Apps Script</strong><br>
+        2. ลบโค้ดเดิมออก แล้ว <strong>วางโค้ดจากไฟล์ Apps Script ที่ให้ไป</strong> ทั้งหมด<br>
+        3. กด <strong>Deploy → New deployment</strong><br>
+        4. Type: <strong>Web app</strong> · Execute as: <strong>Me</strong> · Who has access: <strong>Anyone</strong><br>
+        5. กด <strong>Deploy</strong> → Copy URL → วางใน STEP 1 ด้านบน<br>
+        <br>
+        <span style="color:#c00">⚠️ ถ้าแก้โค้ด Apps Script ต้องกด Deploy ใหม่ทุกครั้ง</span>
+      </div>
+    </details>
+  </div>
+
+  <!-- EXPORT INTO TEMPLATE -->
+  <div class="card">
+    <div class="card-title">📤 Export เข้า Data Template</div>
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      อัพโหลด <strong>catalyst_data_template.xlsx</strong> แล้ว Tool จะเติม
+      <strong>Running ID / Batch Name / Catalyst Subname</strong> เข้า row 41–43 ให้อัตโนมัติ
+      จากนั้น download ไฟล์ที่พร้อมกรอกต่อได้เลย
+    </p>
+
+    <div class="drop-zone" id="tpl-zone"
+      onclick="document.getElementById('tpl-in').click()"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="onDropTpl(event)">
+      <div class="dz-icon">📋</div>
+      <p><strong>คลิกเพื่ออัพโหลด Template</strong> หรือลากไฟล์มาวางที่นี่</p>
+      <p style="font-size:11px;margin-top:4px;color:#aaa">catalyst_data_template.xlsx</p>
+    </div>
+    <input type="file" id="tpl-in" accept=".xlsx" style="display:none" onchange="loadTemplate(this)">
+
+    <!-- batch selector -->
+    <div id="tpl-selector" style="display:none;margin-top:16px">
+      <div style="font-size:12px;font-weight:700;color:#444;margin-bottom:8px">
+        เลือก Batch จากคลังที่ต้องการ Export เข้า Template
+      </div>
+      <div id="tpl-batch-list" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;margin-bottom:12px"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn-green" onclick="exportIntoTemplate()">⬇️ Export เข้า Template &amp; Download</button>
+        <button class="btn-out"   onclick="selectAllBatches()">เลือกทั้งหมด</button>
+        <button class="btn-out"   onclick="clearBatchSel()">ล้างการเลือก</button>
+        <span id="tpl-sel-count" style="font-size:12px;color:#888"></span>
+      </div>
+    </div>
+    <div class="imp-status" id="tpl-status"></div>
+  </div>
+
+  <!-- FLOW GUIDE -->
+  <div class="card">
+    <div class="card-title">📖 วิธีใช้งาน</div>
+    <div style="display:grid;grid-template-columns:28px 1fr;gap:6px 12px;font-size:13px;line-height:1.7;color:#444">
+      <div style="font-weight:700;color:#2d5ea8">1</div><div>สร้างชื่อสารใน Tool แท็บ <strong>สร้างชื่อ</strong> แล้วบันทึกเข้าคลัง</div>
+      <div style="font-weight:700;color:#2d5ea8">2</div><div>มาที่แท็บนี้ → อัพโหลด <strong>catalyst_data_template.xlsx</strong></div>
+      <div style="font-weight:700;color:#2d5ea8">3</div><div>เลือก Batch ที่ต้องการ → กด <strong>Export เข้า Template</strong></div>
+      <div style="font-weight:700;color:#2d5ea8">4</div><div>เปิดไฟล์ที่ได้ → row 41–43 จะมี Running ID / Batch Name ครบแล้ว</div>
+      <div style="font-weight:700;color:#2d5ea8">5</div><div>กรอก Run Conditions (row 35–40) หน้าเครื่อง และผลวัด (row 44–70) หลังวิเคราะห์</div>
+    </div>
+  </div>
+
+  <!-- DIVIDER -->
+  <div style="border-top:2px solid #e0e0e0;margin:4px 0 14px;opacity:.5"></div>
+
+  <!-- IMPORT BATCH LIST -->
+  <div class="card">
+    <div class="card-title">📥 Import Batch list จาก Excel</div>
+    <div class="drop-zone" id="drop-zone"
+      onclick="document.getElementById('file-in').click()"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="onDrop(event)">
+      <div class="dz-icon">📂</div>
+      <p><strong>คลิกเพื่อเลือกไฟล์</strong> หรือลาก .xlsx มาวางที่นี่</p>
+      <p style="font-size:11px;margin-top:4px">รองรับ .xlsx และ .csv (batch_database format)</p>
+    </div>
+    <input type="file" id="file-in" accept=".xlsx,.csv" style="display:none" onchange="importFile(this)">
+    <div class="imp-status" id="imp-status"></div>
+    <div class="col-map">
+      <div style="font-weight:700;margin-bottom:8px;color:#444">📋 Column ที่รองรับ</div>
+      <div class="col-map-row"><code>running_id</code> → Running ID (ถ้าไม่มีจะ generate ให้)</div>
+      <div class="col-map-row"><code>batch_name</code> → ชื่อเต็ม</div>
+      <div class="col-map-row"><code>series</code> → SP / VIAL / OTHER</div>
+      <div class="col-map-row"><code>date_create</code> → วันที่สร้างชื่อ (YYYY-MM-DD)</div>
+      <div class="col-map-row"><code>date_entry</code> → วันที่ลงระบบ (YYYY-MM-DD)</div>
+      <div class="col-map-row"><code>note</code> → หมายเหตุ</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Export ออกเป็น Excel</div>
+    <div class="xl-btns">
+      <button class="btn-green" onclick="exportFull()">⬇️ Export Batch List (.xlsx)</button>
+      <button class="btn-out"   onclick="exportTemplate()">📄 Download Blank Template</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let lib     = JSON.parse(localStorage.getItem('sampleLib4') || '[]');
+let nextNum = parseInt(localStorage.getItem('nextNum4') || '1');
+let series  = 'SP';
+let cats    = [{code:'C',pct:'50'},{code:'E',pct:''}];
+
+const MIX  = {'1':'Single catalyst','2':'Physical mixed catalyst','3':'Chemical mixed catalyst'};
+const MNAME= {'1':'ม.ค.','2':'ก.พ.','3':'มี.ค.','4':'เม.ย.','5':'พ.ค.',
+               '6':'มิ.ย.','7':'ก.ค.','8':'ส.ค.','9':'ก.ย.',
+               'J':'ต.ค.(10)','M':'พ.ย.(11)','K':'ธ.ค.(12)'};
+
+let _batchName = '';
+let _runID     = '';
+
+// ══════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════
+function goTab(name, btn){
+  document.querySelectorAll('.tab-bar button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='library') renderLib();
+  if(name==='excel'){ renderTplSelector(); renderGsList(); }
+}
+
+// ══════════════════════════════════════════
+// SERIES
+// ══════════════════════════════════════════
+function pickSeries(s){
+  series = s;
+  ['SP','VIAL','OTHER'].forEach(k=>{
+    document.getElementById('sb-'+k).className  = 's-btn'+(k===s?' on':'');
+    document.getElementById('form-'+k).style.display = k===s?'':'none';
+  });
+  if(s==='SP')    genSP();
+  if(s==='VIAL')  genVial();
+  if(s==='OTHER') genOther();
+}
+
+// ══════════════════════════════════════════
+// SP — CATALYST ROWS
+// ══════════════════════════════════════════
+function renderCats(){
+  const el = document.getElementById('cat-list');
+  el.innerHTML='';
+  cats.forEach((c,i)=>{
+    const last = i===cats.length-1 && cats.length>1;
+    const div  = document.createElement('div');
+    div.className='cat-row';
+    div.innerHTML=`
+      <div class="cat-lbl">Catalyst ${i+1}${last?' (เติมเต็ม)':''}</div>
+      <input type="text" maxlength="3" placeholder="A / B / C / E" value="${c.code}"
+        oninput="cats[${i}].code=this.value.toUpperCase();genSP()"
+        style="font-family:'Courier New',monospace;font-weight:700;font-size:15px;text-transform:uppercase">
+      <input type="number" min="1" max="100" placeholder="${last?'อัตโนมัติ':'%'}" value="${c.pct}"
+        ${last?'disabled style="background:#f5f5f5;color:#aaa"':''}
+        oninput="cats[${i}].pct=this.value;genSP()">
+      ${cats.length>1
+        ?`<button class="rm-btn" onclick="cats.splice(${i},1);renderCats()">✕</button>`
+        :'<div></div>'}`;
+    el.appendChild(div);
+  });
+  updateSum(); genSP();
+}
+
+function addCat(){ cats.push({code:'',pct:''}); renderCats(); }
+
+function updateSum(){
+  const vals = cats.slice(0,cats.length-1).map(c=>parseFloat(c.pct)||0);
+  const sum  = vals.reduce((a,b)=>a+b,0);
+  const last = 100-sum;
+  const el   = document.getElementById('cat-sum');
+  if(cats.length>1){
+    const ok = sum<=100;
+    el.innerHTML=`รวม ${sum}% &nbsp;|&nbsp; Catalyst ${cats.length} (เติมเต็ม) = <strong style="color:${ok?'#1E7A4A':'#c33'}">${last}%</strong>`;
+  } else el.innerHTML='';
+}
+
+function getLastPct(){
+  const s = cats.slice(0,cats.length-1).map(c=>parseFloat(c.pct)||0).reduce((a,b)=>a+b,0);
+  return 100-s;
+}
+
+function buildCatStr(){
+  return cats.map((c,i)=>{
+    const last = i===cats.length-1 && cats.length>1;
+    const code = c.code.toUpperCase();
+    if(!code) return '';
+    return last ? code : code+(c.pct||'?');
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+// SP — GENERATE
+// ══════════════════════════════════════════
+function genSP(){
+  if(series!=='SP') return;
+  updateSum();
+  const year  = v('sp-year')||'??';
+  const synth = String(v('sp-synth')||1).padStart(2,'0');
+  const proc  = v('sp-proc');
+  const batch = v('sp-batch')||1;
+  const cat   = buildCatStr();
+  const pc    = proc==='Co'?'C':'H';
+  const nCats = cats.filter(c=>c.code).length;
+  document.getElementById('sp-proc-hint').textContent =
+    nCats===1?`Catalyst เดี่ยว → ${proc}`:
+    nCats>1 ?`Catalyst ${nCats} ตัว → ${proc}`:'';
+  _batchName = `SP${year}-${cat}-${synth}-${pc}${batch}`;
+  _runID     = `S${year}${String(nextNum).padStart(4,'0')}`;
+  const tags = [
+    {k:'Series',v:'SP'},{k:'ปี',v:'20'+year},
+    ...cats.filter(c=>c.code).map((c,i)=>{
+      const last = i===cats.length-1 && cats.length>1;
+      return {k:c.code, v:(last?getLastPct():parseFloat(c.pct)||0)+'%'};
+    }),
+    {k:'กระบวนการ',v:proc},{k:'Batch',v:'#'+batch},{k:'ครั้งสังเคราะห์',v:parseInt(synth)}
+  ];
+  showResult(tags);
+}
+
+// ══════════════════════════════════════════
+// V-VIAL — GENERATE
+// ══════════════════════════════════════════
+function genVial(){
+  if(series!=='VIAL') return;
+  const vial  = v('vl-vial')||'1';
+  const type  = v('vl-type')||'MMC';
+  const mix   = v('vl-mix')||'2';
+  const batch = v('vl-batch')||'2';
+  const year  = v('vl-year')||'??';
+  const month = v('vl-month')||'1';
+  const day   = v('vl-day')||'?';
+  const spBatch = v('vl-sp-batch')||'';
+  _batchName  = `V${vial}${type}-${mix}${batch}-${year}${month}${day}`;
+  _runID      = `V${year}${String(nextNum).padStart(4,'0')}`;
+  const mo    = month.toUpperCase();
+  const tags  = [
+    {k:'Series',v:'V-Vial'},{k:'Vial #',v:vial},
+    {k:'ประเภทสาร',v:type},{k:'การผสม',v:`${mix} — ${MIX[mix]||'?'}`},
+    {k:'Batch #',v:batch},{k:'ปีที่วัด',v:'20'+year},
+    {k:'เดือน',v:`${mo} — ${MNAME[mo]||mo}`},{k:'วันที่วัด',v:day}
+  ];
+  if(spBatch) tags.push({k:'🔗 SP Batch',v:spBatch});
+
+  // แสดง preview catalyst จาก SP batch
+  const prev = document.getElementById('vl-sp-preview');
+  const hint = document.getElementById('vl-sp-hint');
+  if(spBatch){
+    const spCats = parseSPCats(spBatch);
+    if(spCats.length){
+      prev.style.display='block';
+      prev.innerHTML = '<strong>Catalyst ที่จะเติมใน Sheets:</strong><br>'+
+        spCats.map((c,i)=>`Row ${[3,12,21][i]}: <code>${c.name}</code>  Mixing ratio: ${c.pct}%`).join('<br>');
+      hint.textContent='✅ พบ catalyst '+spCats.length+' ตัว';
+      hint.style.color='#1E7A4A';
+    } else {
+      prev.style.display='block';
+      prev.innerHTML='<span style="color:#c33">⚠️ ไม่สามารถถอดรหัส SP batch นี้ได้ — ตรวจสอบรูปแบบชื่อ</span>';
+      hint.textContent='รูปแบบที่รองรับ: SP26-50CE-01-C13';
+      hint.style.color='#c33';
+    }
+  } else {
+    prev.style.display='none';
+    hint.textContent='กรอกแล้วจะแสดง catalyst ที่จะเติมใน Google Sheets';
+    hint.style.color='';
+  }
+  showResult(tags);
+}
+
+// ถอดรหัส catalyst จาก SP batch name
+function parseSPCats(spName){
+  const m = spName.match(/^SP(\d{2})-([A-Z0-9]+)-(\d{2})-([CH])(\d+)$/i);
+  if(!m) return [];
+  const yr=m[1], cond=m[2], synth=m[3];
+  const parts = cond.match(/[A-Z]\d*/g)||[];
+  let used=0;
+  return parts.map((p,i)=>{
+    const code=p[0], num=parseInt(p.slice(1));
+    const isLast = i===parts.length-1 && parts.length>1;
+    const pct = isLast ? 100-used : (isNaN(num)?0:num);
+    if(!isLast) used+=pct;
+    return { code, pct, name:`SP${yr}-${code}-${synth}` };
+  });
+}
+
+// ══════════════════════════════════════════
+// OTHER — GENERATE
+// ══════════════════════════════════════════
+function genOther(){
+  if(series!=='OTHER') return;
+  const name = v('ot-name')||'';
+  _batchName = name;
+  const yr   = new Date().getFullYear().toString().slice(-2);
+  _runID     = `S${yr}${String(nextNum).padStart(4,'0')}`;
+  showResult(name ? [{k:'Batch Name',v:name}] : []);
+}
+
+// ══════════════════════════════════════════
+// RESULT + DATES
+// ══════════════════════════════════════════
+function refreshResult(){
+  if(series==='SP')    genSP();
+  if(series==='VIAL')  genVial();
+  if(series==='OTHER') genOther();
+}
+
+function showResult(tags){
+  const box = document.getElementById('result-box');
+  const btn = document.getElementById('save-btn');
+  if(!_batchName){ box.style.display='none'; btn.disabled=true; return; }
+  box.style.display='block';
+  document.getElementById('r-id').textContent   = _runID;
+  document.getElementById('r-name').textContent = _batchName;
+  const dc = v('g-dc'), de = v('g-de');
+  const fD = d=>d?new Date(d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}):'ยังไม่ได้กรอก';
+  document.getElementById('r-tags').innerHTML =
+    tags.map(t=>`<div class="rtag"><strong>${t.k}:</strong> ${t.v}</div>`).join('')+
+    `<div class="rtag" style="${dc?'':'opacity:.5'}"><strong>สร้างชื่อ:</strong> ${fD(dc)}</div>`+
+    `<div class="rtag" style="${de?'':'opacity:.5'}"><strong>ลงระบบ:</strong> ${fD(de)}</div>`;
+  btn.disabled = false;
+}
+
+// ══════════════════════════════════════════
+// SAVE
+// ══════════════════════════════════════════
+function saveEntry(){
+  if(!_batchName) return;
+  const spBatch = series==='VIAL' ? v('vl-sp-batch') : '';
+  const spCats  = spBatch ? parseSPCats(spBatch) : [];
+  const entry = {
+    running_id:  _runID,
+    batch_name:  _batchName,
+    series,
+    note:        v('g-note'),
+    date_create: v('g-dc'),
+    date_entry:  v('g-de'),
+    linked_sp:   spBatch,
+    sp_cats:     spCats,
+    created:     new Date().toLocaleDateString('th-TH')
+  };
+  lib.push(entry); nextNum++; persist();
+  const btn = document.getElementById('save-btn');
+  const orig = btn.textContent;
+  btn.textContent='✅ บันทึกแล้ว! → '+entry.running_id;
+  btn.style.background='#1E7A4A';
+  setTimeout(()=>{
+    btn.textContent=orig; btn.style.background='';
+    if(series==='OTHER') document.getElementById('ot-name').value='';
+    if(series==='VIAL')  document.getElementById('vl-sp-batch').value='';
+    document.getElementById('g-dc').value='';
+    document.getElementById('g-de').value='';
+    document.getElementById('g-note').value='';
+    refreshResult();
+  },2200);
+}
+
+function persist(){
+  localStorage.setItem('sampleLib4',JSON.stringify(lib));
+  localStorage.setItem('nextNum4',String(nextNum));
+}
+
+// ══════════════════════════════════════════
+// DECODE
+// ══════════════════════════════════════════
+function decode(){
+  const raw = document.getElementById('dec-in').value.trim();
+  const el  = document.getElementById('dec-out');
+  if(!raw){ el.style.display='none'; return; }
+
+  // 1. คลัง
+  const found = lib.find(e=>e.running_id.toLowerCase()===raw.toLowerCase());
+  if(found){
+    el.style.display='block'; el.className='dec-out ok';
+    const bd = parseBreakdown(found.batch_name, found.series||'SP');
+    const fD = d=>d?new Date(d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'—';
+    let html=`<div style="font-size:11px;font-weight:700;color:#1E7A4A;margin-bottom:10px">✅ พบใน คลัง Batch</div>`
+      +df('Running ID',found.running_id)+df('Batch Name',found.batch_name);
+    if(found.note) html+=df('หมายเหตุ',found.note);
+    html+=df('📅 วันที่สร้างชื่อ',fD(found.date_create));
+    html+=df('📥 วันที่ลงระบบ',fD(found.date_entry));
+    bd.forEach(b=>html+=df(b.k,b.v));
+    html+=df('วันที่บันทึก',found.created);
+    el.innerHTML=html; return;
+  }
+
+  // 2. parse ชื่อเต็ม
+  const bd = parseBreakdown(raw, '');
+  if(bd.length){
+    const isV = /^V\d+[A-Z]+-\d+-\d{2}/i.test(raw);
+    el.style.display='block'; el.className='dec-out ok';
+    let html=`<div style="font-size:11px;font-weight:700;color:${isV?'#C05A1A':'#2d5ea8'};margin-bottom:10px">${isV?'🧪 V-Vial':'🔬 SP'} — ถอดรหัสจาก Batch Name</div>`+df('Batch Name',raw);
+    bd.forEach(b=>html+=df(b.k,b.v));
+    el.innerHTML=html; return;
+  }
+
+  // 3. Running ID ไม่อยู่ในคลัง
+  const rid = raw.match(/^([SV])(\d{2})(\d{4})$/i);
+  if(rid){
+    const[,s,yr,num]=rid;
+    el.style.display='block'; el.className='dec-out warn';
+    el.innerHTML=`<div style="font-size:11px;font-weight:700;color:#856404;margin-bottom:10px">⚠️ Running ID นี้ยังไม่มีในคลัง</div>`
+      +df('Running ID',raw)+df('Series',s.toUpperCase()==='S'?'SP':'V-Vial')
+      +df('ปี','20'+yr)+df('ลำดับที่',parseInt(num))
+      +`<div style="font-size:12px;color:#888;margin-top:8px">→ ไปแท็บ "สร้างชื่อ" เพื่อบันทึก batch นี้</div>`;
+    return;
+  }
+
+  el.style.display='block'; el.className='dec-out err';
+  el.innerHTML=`<div style="color:#c0392b;font-weight:700">❌ ไม่รู้จักรูปแบบนี้</div>
+    <div style="font-size:12px;color:#888;margin-top:6px">ลอง: <code>V1MMC-22-26213</code> · <code>SP26-50CE-01-C13</code> · <code>S260001</code></div>`;
+}
+
+function parseBreakdown(name, s){
+  const vial = name.match(/^V(\d+)([A-Z]+)-(\d)(\d)-(\d{2})([0-9JMK])(\d{1,2})$/i);
+  if(vial){
+    const[,vn,type,mix,batch,yr,mo,dy]=vial;
+    const moUp=mo.toUpperCase();
+    return[
+      {k:'Series',v:'V-Vial'},{k:'Vial #',v:vn},{k:'ประเภทสาร',v:type.toUpperCase()},
+      {k:'การผสม',v:`${mix} — ${MIX[mix]||'?'}`},{k:'Batch #',v:batch},
+      {k:'ปีที่วัด',v:'20'+yr},{k:'เดือน',v:`${moUp} — ${MNAME[moUp]||moUp}`},{k:'วันที่',v:dy}
+    ];
+  }
+  const sp = name.match(/^SP(\d{2})-([A-Z0-9]+)-(\d{2})-([CH])(\d+)$/i);
+  if(sp){
+    const[,yr,cond,synth,pc,bn]=sp;
+    return[
+      {k:'Series',v:'SP'},{k:'ปี',v:'20'+yr},{k:'Catalyst',v:decodeCond(cond)},
+      {k:'ครั้งสังเคราะห์',v:parseInt(synth)},
+      {k:'กระบวนการ',v:pc.toUpperCase()==='C'?'Co-polymer':'Homo-polymer'},{k:'Batch #',v:bn}
+    ];
+  }
+  return[];
+}
+
+function decodeCond(cond){
+  const parts=cond.match(/[A-Z]\d*/g)||[];
+  let used=0;
+  return parts.map((p,i)=>{
+    const letter=p[0],num=parseInt(p.slice(1));
+    if(i===parts.length-1&&parts.length>1)return`${letter}=เติมเต็ม(${100-used}%)`;
+    if(!isNaN(num)){used+=num;return`${letter}=${num}%`;}
+    return`${letter}=?%`;
+  }).join(', ');
+}
+
+function df(k,v){return`<div class="drow"><div class="dk">${k}</div><div class="dv">${v}</div></div>`;}
+
+// ══════════════════════════════════════════
+// LIBRARY
+// ══════════════════════════════════════════
+function renderLib(){
+  const q=(document.getElementById('lib-q')?.value||'').toLowerCase();
+  const rows=lib.filter(e=>
+    e.running_id.toLowerCase().includes(q)||
+    e.batch_name.toLowerCase().includes(q)||
+    (e.series||'').toLowerCase().includes(q)||
+    (e.note||'').toLowerCase().includes(q)
+  );
+  document.getElementById('lib-count').textContent=`${rows.length} / ${lib.length} รายการ`;
+  const body=document.getElementById('lib-body');
+  if(!rows.length){
+    body.innerHTML=`<tr><td colspan="7" style="text-align:center;color:#bbb;padding:24px">${lib.length?'ไม่พบ':'ยังไม่มีข้อมูล — ไปสร้างที่แท็บ "สร้างชื่อ" หรือ Import จาก Excel'}</td></tr>`;
+    return;
+  }
+  const fD=d=>d?new Date(d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}):'—';
+  const bdgClass={'SP':'b-sp','VIAL':'b-vial','OTHER':'b-other'};
+  body.innerHTML=rows.map(e=>{
+    const bd=parseBreakdown(e.batch_name,e.series);
+    const bdShort=bd.slice(0,3).map(b=>`${b.k}: ${b.v}`).join(' · ');
+    return`<tr>
+      <td><strong style="font-family:'Courier New',monospace;font-size:13px">${e.running_id}</strong></td>
+      <td style="font-family:monospace;font-size:11px">${e.batch_name}</td>
+      <td><span class="badge ${bdgClass[e.series]||'b-other'}">${e.series||'?'}</span></td>
+      <td style="font-size:11px;color:#555">${bdShort||e.note||'—'}</td>
+      <td style="font-size:11px;${e.date_create?'color:#333':'color:#bbb'}">${fD(e.date_create)}</td>
+      <td style="font-size:11px;${e.date_entry?'color:#1E7A4A;font-weight:700':'color:#bbb'}">${fD(e.date_entry)}</td>
+      <td><button class="copy-btn" onclick="copyID('${e.running_id}',this)">Copy</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function copyID(id,btn){
+  navigator.clipboard.writeText(id).then(()=>{
+    btn.textContent='✓';btn.classList.add('ok');
+    setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('ok');},1500);
+  });
+}
+
+function clearLib(){
+  if(!confirm('ลบข้อมูลทั้งหมดใน คลัง Batch?'))return;
+  lib=[];nextNum=1;persist();renderLib();
+}
+
+// ══════════════════════════════════════════
+// EXCEL IMPORT
+// ══════════════════════════════════════════
+function onDrop(ev){
+  ev.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  const file=ev.dataTransfer.files[0];
+  if(file) processFile(file);
+}
+function importFile(inp){ const f=inp.files[0]; if(f)processFile(f); inp.value=''; }
+function processFile(file){
+  const st=document.getElementById('imp-status');
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      if(!rows.length){showSt('err','ไม่พบข้อมูล หรือ column ไม่ตรง');return;}
+      let added=0,skipped=0;
+      rows.forEach(r=>{
+        if(!r.batch_name)return;
+        const rid=r.running_id||`S26${String(nextNum).padStart(4,'0')}`;
+        if(lib.find(l=>l.running_id===rid)){skipped++;return;}
+        lib.push({
+          running_id:rid, batch_name:String(r.batch_name),
+          series:r.series||'SP', note:r.note||'',
+          date_create:r.date_create||'', date_entry:r.date_entry||'',
+          created:new Date().toLocaleDateString('th-TH')
+        });
+        nextNum++;added++;
+      });
+      persist();
+      showSt('ok',`✅ Import สำเร็จ! เพิ่ม ${added} รายการ${skipped?` ข้าม ${skipped} ซ้ำ`:''}`)
+      renderLib();
+    }catch(err){showSt('err','❌ เกิดข้อผิดพลาด: '+err.message);}
+  };
+  r.readAsArrayBuffer(file);
+}
+function showSt(type,msg){
+  const el=document.getElementById('imp-status');
+  el.className='imp-status '+type;el.textContent=msg;el.style.display='block';
+  if(type==='ok')setTimeout(()=>el.style.display='none',4000);
+}
+
+// ══════════════════════════════════════════
+// EXCEL EXPORT
+// ══════════════════════════════════════════
+function exportFull(){
+  if(!lib.length){alert('ไม่มีข้อมูลในคลัง');return;}
+  const ws=XLSX.utils.json_to_sheet(lib.map(e=>({
+    running_id:e.running_id, batch_name:e.batch_name,
+    series:e.series, note:e.note,
+    date_create:e.date_create, date_entry:e.date_entry,
+    created:e.created
+  })));
+  ws['!cols']=[14,28,8,20,14,14,14].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Batch_Database');
+  XLSX.writeFile(wb,`batch_database_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+function exportTemplate(){
+  const hdr=['running_id','batch_name','series','note','date_create','date_entry'];
+  const ex =[['S260001','SP26-50CE-01-C13','SP','','2026-02-13','2026-02-20']];
+  const ws=XLSX.utils.aoa_to_sheet([hdr,...ex]);
+  ws['!cols']=[14,28,8,20,14,14].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Batch_Database');
+  XLSX.writeFile(wb,'batch_template.xlsx');
+}
+
+// ══════════════════════════════════════════
+// GOOGLE SHEETS SYNC
+// ══════════════════════════════════════════
+let _gsSelected = new Set();
+
+function saveGsUrl(){
+  const url = document.getElementById('gs-url').value.trim();
+  if(!url || !url.includes('script.google.com')){
+    showGs('err','⚠️ URL ไม่ถูกต้อง — ต้องเป็น https://script.google.com/macros/s/.../exec');
+    return;
+  }
+  localStorage.setItem('gsWebAppUrl', url);
+  showGs('ok','✅ บันทึก URL แล้ว');
+  renderGsList();
+}
+
+function renderGsList(){
+  const url  = localStorage.getItem('gsWebAppUrl')||'';
+  if(url) document.getElementById('gs-url').value = url;
+  const list = document.getElementById('gs-batch-list');
+  if(!lib.length){
+    list.innerHTML='<div style="font-size:13px;color:#aaa;padding:12px;text-align:center">ยังไม่มี Batch ในคลัง — ไปสร้างที่แท็บ "สร้างชื่อ" ก่อน</div>';
+    return;
+  }
+  _gsSelected.clear();
+  list.innerHTML = lib.map(e=>`
+    <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;
+      background:#f6fdf8;border:1.5px solid #c8ecd2;border-radius:8px;cursor:pointer;font-size:13px">
+      <input type="checkbox" value="${e.running_id}"
+        onchange="toggleGs('${e.running_id}',this.checked)"
+        style="width:16px;height:16px;accent-color:#34a853">
+      <span style="font-family:'Courier New',monospace;font-weight:700;color:#1a1a2e;min-width:90px">${e.running_id}</span>
+      <span style="color:#555">${e.batch_name}</span>
+      <span style="margin-left:auto;font-size:11px;color:#aaa">${e.series||'SP'}</span>
+    </label>
+  `).join('');
+  updateGsCount();
+}
+
+function toggleGs(id, checked){
+  if(checked) _gsSelected.add(id); else _gsSelected.delete(id);
+  updateGsCount();
+}
+function selectAllGs(){
+  lib.forEach(e=>_gsSelected.add(e.running_id));
+  document.querySelectorAll('#gs-batch-list input[type=checkbox]').forEach(cb=>cb.checked=true);
+  updateGsCount();
+}
+function clearGs(){
+  _gsSelected.clear();
+  document.querySelectorAll('#gs-batch-list input[type=checkbox]').forEach(cb=>cb.checked=false);
+  updateGsCount();
+}
+function updateGsCount(){
+  document.getElementById('gs-sel-count').textContent =
+    _gsSelected.size ? `เลือกแล้ว ${_gsSelected.size} batch` : '';
+}
+
+async function syncToSheets(){
+  const url = localStorage.getItem('gsWebAppUrl');
+  if(!url){ showGs('err','⚠️ กรุณาบันทึก Web App URL ก่อน'); return; }
+  if(!_gsSelected.size){ showGs('err','⚠️ กรุณาเลือก Batch อย่างน้อย 1 รายการ'); return; }
+
+  const batches = lib.filter(e=>_gsSelected.has(e.running_id)).map(e=>({
+    running_id:  e.running_id,
+    batch_name:  e.batch_name,
+    series:      e.series||'SP',
+    project:     e.project||'SP',
+    year:        e.year||'25',
+    synth_num:   e.synth_num||1,
+    cats:        e.cats||[],
+    linked_sp:   e.linked_sp||'',
+    sp_cats:     e.sp_cats||[],
+    note:        e.note||'',
+    date_create: e.date_create||'',
+    date_entry:  e.date_entry||''
+  }));
+
+  const btn = document.getElementById('sync-btn');
+  btn.textContent = '⏳ กำลัง Sync...';
+  btn.disabled = true;
+  showGs('ok','⏳ กำลังส่งข้อมูล...');
+
+  try {
+    // ส่งผ่าน GET + callback (JSONP) — วิธีเดียวที่ทำงานกับ Apps Script จาก local HTML
+    const encoded = encodeURIComponent(JSON.stringify(batches));
+    const cbName  = 'gsCallback_' + Date.now();
+    const fullUrl = `${url}?action=syncBatches&data=${encoded}&callback=${cbName}`;
+
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(()=>{
+        delete window[cbName];
+        reject(new Error('Timeout — ตรวจสอบ URL และสิทธิ์ "ทุกคน" ใน Apps Script'));
+      }, 10000);
+
+      window[cbName] = (res) => {
+        clearTimeout(timeout);
+        delete window[cbName];
+        if(res && res.status === 'ok') resolve(res);
+        else reject(new Error(res?.message || 'Apps Script ตอบกลับผิดพลาด'));
+      };
+
+      const script = document.createElement('script');
+      script.src = fullUrl;
+      script.onerror = () => {
+        clearTimeout(timeout);
+        delete window[cbName];
+        reject(new Error('โหลด script ไม่ได้ — ตรวจสอบ URL'));
+      };
+      document.head.appendChild(script);
+      setTimeout(()=> script.remove(), 15000);
+    });
+
+    showGs('ok',`✅ Sync สำเร็จ! เพิ่ม ${batches.length} batch เข้า Google Sheets แล้ว`);
+  } catch(err){
+    showGs('err','❌ '+err.message);
+  } finally {
+    btn.textContent = '🔄 Sync to Google Sheets';
+    btn.disabled = false;
+  }
+}
+
+function showGs(type, msg){
+  const el = document.getElementById('gs-status');
+  el.className = 'imp-status '+type;
+  el.textContent = msg;
+  el.style.display = 'block';
+  if(type==='ok') setTimeout(()=>el.style.display='none', 6000);
+}
+let _tplWorkbook  = null;   // workbook ของ template ที่ upload มา
+let _tplSelected  = new Set(); // running_id ที่เลือก
+
+function onDropTpl(ev){
+  ev.preventDefault();
+  document.getElementById('tpl-zone').classList.remove('drag');
+  const file = ev.dataTransfer.files[0];
+  if(file) readTpl(file);
+}
+function loadTemplate(inp){ const f=inp.files[0]; if(f) readTpl(f); inp.value=''; }
+
+function readTpl(file){
+  const st = document.getElementById('tpl-status');
+  const r  = new FileReader();
+  r.onload = e => {
+    try {
+      _tplWorkbook = XLSX.read(e.target.result, {type:'array'});
+      showTplStatus('ok', `✅ โหลด template สำเร็จ: ${file.name}  (${_tplWorkbook.SheetNames.join(', ')})`);
+      renderTplSelector();
+    } catch(err) {
+      showTplStatus('err', '❌ อ่านไฟล์ไม่ได้: ' + err.message);
+    }
+  };
+  r.readAsArrayBuffer(file);
+}
+
+function renderTplSelector(){
+  const sel  = document.getElementById('tpl-selector');
+  const list = document.getElementById('tpl-batch-list');
+  if(!lib.length){
+    showTplStatus('err','⚠️ ยังไม่มี Batch ในคลัง — ไปสร้างที่แท็บ "สร้างชื่อ" ก่อน');
+    sel.style.display='none'; return;
+  }
+  sel.style.display='block';
+  _tplSelected.clear();
+  list.innerHTML = lib.map(e=>`
+    <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;
+      background:#fafafa;border:1.5px solid #eee;border-radius:8px;cursor:pointer;
+      font-size:13px;transition:background .15s"
+      onmouseover="this.style.background='#f0f5ff'"
+      onmouseout="this.style.background='#fafafa'">
+      <input type="checkbox" value="${e.running_id}"
+        onchange="toggleTplSel('${e.running_id}',this.checked)"
+        style="width:16px;height:16px;accent-color:#2d5ea8">
+      <span style="font-family:'Courier New',monospace;font-weight:700;color:#1a1a2e;min-width:90px">${e.running_id}</span>
+      <span style="color:#555">${e.batch_name}</span>
+      <span style="margin-left:auto;font-size:11px;color:#aaa">${e.series||'SP'}</span>
+    </label>
+  `).join('');
+  updateTplCount();
+}
+
+function toggleTplSel(id, checked){
+  if(checked) _tplSelected.add(id);
+  else _tplSelected.delete(id);
+  updateTplCount();
+}
+function selectAllBatches(){
+  lib.forEach(e=>_tplSelected.add(e.running_id));
+  document.querySelectorAll('#tpl-batch-list input[type=checkbox]').forEach(cb=>cb.checked=true);
+  updateTplCount();
+}
+function clearBatchSel(){
+  _tplSelected.clear();
+  document.querySelectorAll('#tpl-batch-list input[type=checkbox]').forEach(cb=>cb.checked=false);
+  updateTplCount();
+}
+function updateTplCount(){
+  document.getElementById('tpl-sel-count').textContent =
+    _tplSelected.size ? `เลือกแล้ว ${_tplSelected.size} batch` : '';
+}
+
+function exportIntoTemplate(){
+  if(!_tplWorkbook){ showTplStatus('err','⚠️ กรุณาอัพโหลด template ก่อน'); return; }
+  if(!_tplSelected.size){ showTplStatus('err','⚠️ กรุณาเลือก Batch อย่างน้อย 1 รายการ'); return; }
+
+  const batches = lib.filter(e => _tplSelected.has(e.running_id));
+
+  // หา sheet ชื่อ Sheet2 หรือ sheet แรก
+  const sheetName = _tplWorkbook.SheetNames.includes('Sheet2')
+    ? 'Sheet2' : _tplWorkbook.SheetNames[0];
+  const ws = _tplWorkbook.Sheets[sheetName];
+
+  // ── เติม batch เข้า column C, D, E... ──────────────────
+  // Row 41 = Batch name (row index 40 → row 41)
+  // Row 42 = Catalyst name
+  // Row 43 = Catalyst subname (running number)
+  // Row 1  = header (batch label)
+  // Row 2  = type label
+
+  batches.forEach((batch, i) => {
+    const col = i + 3;  // C=3, D=4, E=5 ...
+    const colLetter = XLSX.utils.encode_col(col - 1); // 0-indexed
+
+    const setCellVal = (row, val, bold=false) => {
+      const addr = `${colLetter}${row}`;
+      ws[addr] = ws[addr] || {};
+      ws[addr].v = val;
+      ws[addr].t = 's';
+      ws[addr].s = ws[addr].s || {};
+      if(bold) ws[addr].s.font = {bold: true};
+    };
+
+    // Row 1: header — running ID เป็น label column
+    setCellVal(1, batch.running_id, true);
+    // Row 2: series type
+    setCellVal(2, batch.series || 'SP');
+    // Row 41: Batch name
+    setCellVal(41, batch.batch_name, true);
+    // Row 42: Catalyst name (ใช้ batch_name เหมือนกัน หรือว่างให้กรอกเอง)
+    setCellVal(42, batch.batch_name);
+    // Row 43: Catalyst subname = running_id
+    setCellVal(43, batch.running_id);
+
+    // อัพเดต range ของ sheet
+    if(ws['!ref']){
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      if(col-1 > range.e.c) range.e.c = col-1;
+      if(42 > range.e.r)    range.e.r = 42;
+      ws['!ref'] = XLSX.utils.encode_range(range);
+    }
+  });
+
+  // Download
+  const date = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(_tplWorkbook, `catalyst_data_${date}.xlsx`);
+  showTplStatus('ok', `✅ Export สำเร็จ! เติม ${batches.length} batch เข้า template แล้ว`);
+}
+
+function showTplStatus(type, msg){
+  const el = document.getElementById('tpl-status');
+  el.className = 'imp-status ' + type;
+  el.textContent = msg;
+  el.style.display = 'block';
+  if(type==='ok') setTimeout(()=>el.style.display='none', 5000);
+}
+function v(id){ const el=document.getElementById(id); return el?el.value:''; }
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+renderCats();
+genSP();
+</script>
+<script>
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js")
+    .then(()=>console.log("SW registered"))
+    .catch(e=>console.log("SW error",e));
+}
+</script>
+</body>
+</html>
